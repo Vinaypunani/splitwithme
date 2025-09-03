@@ -15,6 +15,7 @@ connectDB();
 // Import models to register them
 require('./models/User');
 require('./models/Group');
+require('./models/Expense');
 
 const app = express();
 
@@ -37,6 +38,8 @@ app.use(express.urlencoded({ extended: false }));
 // Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
+app.use('/api/groups', require('./routes/groups'));
+app.use('/api/expenses', require('./routes/expenses'));
 
 // Health check route
 app.get('/api/health', (req, res) => {

@@ -1,9 +1,9 @@
 const rateLimit = require('express-rate-limit');
 
-// General rate limiter
+// General rate limiter - Increased for development
 exports.generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: 1000, // limit each IP to 1000 requests per windowMs (increased from 100)
   message: {
     success: false,
     message: 'Too many requests from this IP, please try again later.'
@@ -12,10 +12,10 @@ exports.generalLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Strict rate limiter for auth routes
+// Relaxed rate limiter for auth routes - Increased for development
 exports.authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // limit each IP to 10 auth requests per windowMs
+  max: 100, // limit each IP to 100 auth requests per windowMs (increased from 10)
   message: {
     success: false,
     message: 'Too many authentication attempts, please try again later.'
@@ -24,10 +24,10 @@ exports.authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Very strict rate limiter for password reset
+// Relaxed rate limiter for password reset - Increased for development
 exports.passwordResetLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 3, // limit each IP to 3 password reset requests per hour
+  max: 20, // limit each IP to 20 password reset requests per hour (increased from 3)
   message: {
     success: false,
     message: 'Too many password reset attempts, please try again later.'

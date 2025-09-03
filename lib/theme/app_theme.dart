@@ -7,6 +7,8 @@ class AppTheme {
   static const Color primaryRed = Color(0xFFFF3B30);
   static const Color primaryOrange = Color(0xFFFF9500);
   static const Color primaryPurple = Color(0xFFAF52DE);
+  static const Color primaryYellow = Color(0xFFFFCC00);
+  static const Color primaryTeal = Color(0xFF5AC8FA);
 
   // Neutral Colors
   static const Color lightBackground = Color(0xFFF2F2F7);

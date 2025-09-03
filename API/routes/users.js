@@ -6,6 +6,7 @@ const {
   deleteAccount,
   getUserById,
   searchUsers,
+  getAllUsers,
   sendFriendRequest,
   respondToFriendRequest,
   getFriendRequests,
@@ -34,6 +35,7 @@ router.delete('/account', deleteAccount);
 
 // User discovery
 router.get('/search', searchUsers);
+router.get('/all', getAllUsers);
 router.get('/:id', getUserById);
 
 // Friends management

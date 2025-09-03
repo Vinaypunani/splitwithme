@@ -115,17 +115,21 @@ groupSchema.pre('save', function(next) {
 
 // Method to check if user is admin
 groupSchema.methods.isAdmin = function(userId) {
-  const member = this.members.find(m => 
-    m.user.toString() === userId.toString() && m.isActive
-  );
+  const member = this.members.find(m => {
+    // Handle both populated and non-populated user references
+    const memberUserId = m.user._id ? m.user._id.toString() : m.user.toString();
+    return memberUserId === userId.toString() && m.isActive;
+  });
   return member && member.role === 'admin';
 };
 
 // Method to check if user is member
 groupSchema.methods.isMember = function(userId) {
-  const member = this.members.find(m => 
-    m.user.toString() === userId.toString() && m.isActive
-  );
+  const member = this.members.find(m => {
+    // Handle both populated and non-populated user references
+    const memberUserId = m.user._id ? m.user._id.toString() : m.user.toString();
+    return memberUserId === userId.toString() && m.isActive;
+  });
   return !!member;
 };
 

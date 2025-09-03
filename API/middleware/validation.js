@@ -11,6 +11,9 @@ exports.handleValidationErrors = (req, res, next) => {
       value: error.value
     }));
 
+    console.log('❌ Validation Errors:', JSON.stringify(errorMessages, null, 2));
+    console.log('📝 Request Body:', JSON.stringify(req.body, null, 2));
+
     return res.status(400).json({
       success: false,
       message: 'Validation failed',
@@ -102,7 +105,7 @@ exports.validateUpdateProfile = [
   
   body('currency')
     .optional()
-    .isIn(['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY'])
+    .isIn(['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY', 'CNY', 'KRW'])
     .withMessage('Invalid currency'),
   
   body('defaultSplitMethod')
@@ -145,4 +148,212 @@ exports.validateOTPPasswordReset = [
   body('newPassword')
     .isLength({ min: 6 })
     .withMessage('Password must be at least 6 characters long')
+];
+
+// Validate group creation
+exports.validateCreateGroup = [
+  body('name')
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('Group name must be between 2 and 50 characters'),
+  
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 200 })
+    .withMessage('Description cannot exceed 200 characters'),
+  
+  body('currency')
+    .optional()
+    .isIn(['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY', 'CNY', 'KRW'])
+    .withMessage('Invalid currency'),
+  
+  body('category')
+    .optional()
+    .isIn(['trip', 'home', 'couple', 'friends', 'work', 'other'])
+    .withMessage('Invalid category'),
+  
+  body('members')
+    .optional()
+    .isArray()
+    .withMessage('Members must be an array'),
+  
+  body('members.*')
+    .optional()
+    .isMongoId()
+    .withMessage('Invalid member ID')
+];
+
+// Validate group update
+exports.validateUpdateGroup = [
+  body('name')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('Group name must be between 2 and 50 characters'),
+  
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 200 })
+    .withMessage('Description cannot exceed 200 characters'),
+  
+  body('currency')
+    .optional()
+    .isIn(['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY', 'CNY', 'KRW'])
+    .withMessage('Invalid currency'),
+  
+  body('category')
+    .optional()
+    .isIn(['trip', 'home', 'couple', 'friends', 'work', 'other'])
+    .withMessage('Invalid category')
+];
+
+// Validate add member
+exports.validateAddMember = [
+  body('userId')
+    .isMongoId()
+    .withMessage('Invalid user ID'),
+  
+  body('role')
+    .optional()
+    .isIn(['admin', 'member'])
+    .withMessage('Role must be admin or member')
+];
+
+// Validate expense creation
+exports.validateCreateExpense = [
+  body('description')
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage('Description must be between 1 and 100 characters'),
+  
+  body('amount')
+    .isFloat({ min: 0.01 })
+    .withMessage('Amount must be greater than 0'),
+  
+  body('currency')
+    .optional()
+    .isIn(['USD', 'EUR', 'GBP', 'INR', 'CAD', 'AUD', 'JPY', 'CNY', 'KRW'])
+    .withMessage('Invalid currency'),
+  
+  body('category')
+    .optional()
+    .isIn([
+      'food', 'transport', 'transportation', 'accommodation', 'entertainment',
+      'shopping', 'utilities', 'healthcare', 'education', 'other'
+    ])
+    .withMessage('Invalid category'),
+  
+  body('group')
+    .isMongoId()
+    .withMessage('Invalid group ID'),
+  
+  body('paidBy')
+    .custom((value) => {
+      // Handle both single user ID (legacy) and array of payers (new)
+      if (typeof value === 'string') {
+        // Legacy single payer
+        return true;
+      }
+      if (Array.isArray(value)) {
+        // New multiple payers format
+        return value.length > 0 && value.every(payer => 
+          payer.user && payer.amount && typeof payer.amount === 'number' && payer.amount > 0
+        );
+      }
+      return false;
+    })
+    .withMessage('Invalid paidBy format'),
+  
+  body('splitMethod')
+    .optional()
+    .isIn(['equal', 'unequal', 'percentage', 'shares', 'adjustment', 'multiple_payers'])
+    .withMessage('Invalid split method'),
+  
+  body('splits')
+    .isArray({ min: 1 })
+    .withMessage('Splits must be a non-empty array'),
+  
+  body('splits.*.user')
+    .isMongoId()
+    .withMessage('Invalid user ID in splits'),
+  
+  body('splits.*.amount')
+    .isFloat({ min: 0 })
+    .withMessage('Split amount must be a positive number'),
+  
+  body('splits.*.percentage')
+    .optional()
+    .isFloat({ min: 0, max: 100 })
+    .withMessage('Split percentage must be between 0 and 100'),
+  
+  body('splits.*.shares')
+    .optional()
+    .isInt({ min: 0 })
+    .withMessage('Split shares must be a non-negative integer'),
+  
+  body('splits.*.adjustment')
+    .optional()
+    .isFloat()
+    .withMessage('Split adjustment must be a number'),
+  
+  body('splits.*.isIncluded')
+    .optional()
+    .isBoolean()
+    .withMessage('isIncluded must be a boolean'),
+  
+  body('splits.*.isExcluded')
+    .optional()
+    .isBoolean()
+    .withMessage('isExcluded must be a boolean'),
+  
+  body('notes')
+    .optional()
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('Notes cannot exceed 500 characters')
+];
+
+// Validate expense update
+exports.validateUpdateExpense = [
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ min: 1, max: 100 })
+    .withMessage('Description must be between 1 and 100 characters'),
+  
+  body('amount')
+    .optional()
+    .isFloat({ min: 0.01 })
+    .withMessage('Amount must be greater than 0'),
+  
+  body('category')
+    .optional()
+    .isIn([
+      'food', 'transportation', 'accommodation', 'entertainment',
+      'shopping', 'utilities', 'healthcare', 'education', 'other'
+    ])
+    .withMessage('Invalid category'),
+  
+  body('splitMethod')
+    .optional()
+    .isIn(['equal', 'unequal', 'percentage', 'amount', 'shares'])
+    .withMessage('Invalid split method'),
+  
+  body('splits')
+    .optional()
+    .isArray({ min: 1 })
+    .withMessage('Splits must be a non-empty array'),
+  
+  body('splits.*.user')
+    .optional()
+    .isMongoId()
+    .withMessage('Invalid user ID in splits'),
+  
+  body('notes')
+    .optional()
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('Notes cannot exceed 500 characters')
 ];

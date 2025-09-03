@@ -107,7 +107,7 @@ class ApiService {
     String endpoint, {
     Map<String, dynamic>? body,
     bool includeAuth = true,
-    T Function(Map<String, dynamic>)? fromJsonT,
+    T Function(dynamic)? fromJsonT,
   }) async {
     try {
       final uri = Uri.parse('$baseUrl$endpoint');
@@ -150,7 +150,15 @@ class ApiService {
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final responseData = jsonDecode(response.body);
-        return ApiResponse.fromJson(responseData, fromJsonT);
+
+        if (responseData is Map<String, dynamic>) {
+          return ApiResponse.fromJson(responseData, fromJsonT);
+        } else {
+          throw ApiException(
+            message:
+                'Invalid response format: expected Map but got ${responseData.runtimeType}',
+          );
+        }
       } else {
         throw _handleError(response);
       }
@@ -396,6 +404,213 @@ class ApiService {
     } catch (e) {
       return false;
     }
+  }
+
+  // Group APIs
+  static Future<ApiResponse<List<ApiGroup>>> getGroups() async {
+    return await _makeRequest<List<ApiGroup>>(
+      'GET',
+      '/groups',
+      fromJsonT: (json) =>
+          (json as List).map((group) => ApiGroup.fromJson(group)).toList(),
+    );
+  }
+
+  static Future<ApiResponse<ApiGroup>> getGroup(String groupId) async {
+    return await _makeRequest<ApiGroup>(
+      'GET',
+      '/groups/$groupId',
+      fromJsonT: (json) => ApiGroup.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<ApiGroup>> createGroup(
+    CreateGroupRequest request,
+  ) async {
+    return await _makeRequest<ApiGroup>(
+      'POST',
+      '/groups',
+      body: request.toJson(),
+      fromJsonT: (json) => ApiGroup.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<ApiGroup>> updateGroup(
+    String groupId,
+    Map<String, dynamic> updates,
+  ) async {
+    return await _makeRequest<ApiGroup>(
+      'PUT',
+      '/groups/$groupId',
+      body: updates,
+      fromJsonT: (json) => ApiGroup.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<void>> deleteGroup(String groupId) async {
+    return await _makeRequest<void>('DELETE', '/groups/$groupId');
+  }
+
+  static Future<ApiResponse<ApiGroup>> addGroupMember(
+    String groupId,
+    String userId, {
+    String role = 'member',
+  }) async {
+    return await _makeRequest<ApiGroup>(
+      'POST',
+      '/groups/$groupId/members',
+      body: {'userId': userId, 'role': role},
+      fromJsonT: (json) => ApiGroup.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<ApiGroup>> removeGroupMember(
+    String groupId,
+    String userId,
+  ) async {
+    return await _makeRequest<ApiGroup>(
+      'DELETE',
+      '/groups/$groupId/members/$userId',
+      fromJsonT: (json) => ApiGroup.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<List<ApiExpense>>> getGroupExpenses(
+    String groupId, {
+    Map<String, dynamic>? params,
+  }) async {
+    String endpoint = '/groups/$groupId/expenses';
+    if (params != null && params.isNotEmpty) {
+      final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
+      endpoint += '?$query';
+    }
+
+    return await _makeRequest<List<ApiExpense>>(
+      'GET',
+      endpoint,
+      fromJsonT: (json) {
+        if (json is List) {
+          return json.map((expense) => ApiExpense.fromJson(expense)).toList();
+        } else {
+          // If json is not a List, return empty list
+          print('⚠️ Expected List but got: ${json.runtimeType}');
+          return <ApiExpense>[];
+        }
+      },
+    );
+  }
+
+  static Future<ApiResponse<List<Map<String, dynamic>>>> getGroupBalances(
+    String groupId,
+  ) async {
+    return await _makeRequest<List<Map<String, dynamic>>>(
+      'GET',
+      '/groups/$groupId/balances',
+      fromJsonT: (json) => (json as List).cast<Map<String, dynamic>>(),
+    );
+  }
+
+  static Future<ApiResponse<ApiGroup>> joinGroupByInvite(
+    String inviteCode,
+  ) async {
+    return await _makeRequest<ApiGroup>(
+      'POST',
+      '/groups/join/$inviteCode',
+      fromJsonT: (json) => ApiGroup.fromJson(json),
+    );
+  }
+
+  // Expense APIs
+  static Future<ApiResponse<Map<String, dynamic>>> createExpense(
+    CreateExpenseRequest request,
+  ) async {
+    return await _makeRequest<Map<String, dynamic>>(
+      'POST',
+      '/expenses',
+      body: request.toJson(),
+      fromJsonT: (json) => json as Map<String, dynamic>,
+    );
+  }
+
+  static Future<ApiResponse<ApiExpense>> getExpense(String expenseId) async {
+    return await _makeRequest<ApiExpense>(
+      'GET',
+      '/expenses/$expenseId',
+      fromJsonT: (json) => ApiExpense.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<ApiExpense>> updateExpense(
+    String expenseId,
+    Map<String, dynamic> updates,
+  ) async {
+    return await _makeRequest<ApiExpense>(
+      'PUT',
+      '/expenses/$expenseId',
+      body: updates,
+      fromJsonT: (json) => ApiExpense.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<void>> deleteExpense(String expenseId) async {
+    return await _makeRequest<void>('DELETE', '/expenses/$expenseId');
+  }
+
+  static Future<ApiResponse<ApiExpense>> markSplitPaid(
+    String expenseId,
+    String userId,
+  ) async {
+    return await _makeRequest<ApiExpense>(
+      'PUT',
+      '/expenses/$expenseId/splits/$userId/pay',
+      fromJsonT: (json) => ApiExpense.fromJson(json),
+    );
+  }
+
+  static Future<ApiResponse<List<ApiExpense>>> getUserExpenses({
+    Map<String, dynamic>? params,
+  }) async {
+    String endpoint = '/expenses/user/expenses';
+    if (params != null && params.isNotEmpty) {
+      final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
+      endpoint += '?$query';
+    }
+
+    return await _makeRequest<List<ApiExpense>>(
+      'GET',
+      endpoint,
+      fromJsonT: (json) => (json as List)
+          .map((expense) => ApiExpense.fromJson(expense))
+          .toList(),
+    );
+  }
+
+  static Future<ApiResponse<Map<String, dynamic>>> getExpenseStats({
+    String? groupId,
+    String period = '30',
+  }) async {
+    String endpoint = '/expenses/stats?period=$period';
+    if (groupId != null) {
+      endpoint += '&groupId=$groupId';
+    }
+
+    return await _makeRequest<Map<String, dynamic>>(
+      'GET',
+      endpoint,
+      fromJsonT: (json) => Map<String, dynamic>.from(json),
+    );
+  }
+
+  // User search APIs
+  static Future<ApiResponse<List<ApiUser>>> getAllUsers({
+    int limit = 50,
+  }) async {
+    return await _makeRequest<List<ApiUser>>(
+      'GET',
+      '/users/all?limit=$limit',
+      fromJsonT: (json) =>
+          (json as List).map((user) => ApiUser.fromJson(user)).toList(),
+    );
   }
 }
 

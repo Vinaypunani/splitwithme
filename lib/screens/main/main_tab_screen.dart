@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../providers/app_state_provider.dart';
+import '../../providers/group_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/modern_bottom_nav.dart';
 import '../expense/add_expense_screen.dart';
@@ -30,9 +31,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
   @override
   void initState() {
     super.initState();
-    // Initialize mock data
+    // Initialize mock data and load groups
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AppStateProvider>().initializeMockData();
+      context.read<GroupProvider>().initializeGroups();
     });
   }
 

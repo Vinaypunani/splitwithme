@@ -48,6 +48,9 @@ exports.protect = async (req, res, next) => {
       });
     }
 
+    // Debug: Log authenticated user info (remove this in production)
+    console.log(`🔐 Auth: ${user.name} (${user._id})`);
+
     req.user = user;
     next();
   } catch (error) {

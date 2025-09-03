@@ -185,6 +185,32 @@ exports.searchUsers = async (req, res, next) => {
   }
 };
 
+// @desc    Get all users (for member selection)
+// @route   GET /api/users/all
+// @access  Private
+exports.getAllUsers = async (req, res, next) => {
+  try {
+    const { limit = 50 } = req.query;
+    
+    const users = await User.find({
+      _id: { $ne: req.user.id }, // Exclude current user
+      isActive: true,
+      isEmailVerified: true
+    })
+    .select('name email avatar createdAt')
+    .limit(parseInt(limit))
+    .sort({ name: 1 });
+
+    res.status(200).json({
+      success: true,
+      count: users.length,
+      data: users
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Send friend request
 // @route   POST /api/users/friend-request/:userId
 // @access  Private
