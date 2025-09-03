@@ -1,11 +1,11 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
+import '../../providers/auth_provider.dart';
 
 class SignupScreen extends StatefulWidget {
-  final VoidCallback onSignup;
-
-  const SignupScreen({super.key, required this.onSignup});
+  const SignupScreen({super.key});
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -16,7 +16,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  bool _isLoading = false;
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -43,20 +43,29 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    final authProvider = context.read<AuthProvider>();
 
-    HapticFeedback.lightImpact();
+    final success = await authProvider.register(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
 
-    // Simulate signup delay
-    await Future.delayed(const Duration(seconds: 1));
-
-    setState(() {
-      _isLoading = false;
-    });
-
-    widget.onSignup();
+    if (success) {
+      HapticFeedback.lightImpact();
+      // Show success message
+      _showAlert(
+        'Success',
+        'Account created! Please check your email to verify your account before logging in.',
+      );
+      // Navigate back to login screen
+      Navigator.of(context).pop();
+    } else {
+      // Show error message
+      if (authProvider.errorMessage != null) {
+        _showAlert('Registration Failed', authProvider.errorMessage!);
+      }
+    }
   }
 
   void _showAlert(String title, String message) {
@@ -80,184 +89,191 @@ class _SignupScreenState extends State<SignupScreen> {
     final brightness = CupertinoTheme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
 
-    return CupertinoPageScaffold(
-      backgroundColor: isDark
-          ? AppTheme.darkBackground
-          : AppTheme.lightBackground,
-      navigationBar: CupertinoNavigationBar(
-        backgroundColor: isDark
-            ? AppTheme.darkCardBackground
-            : AppTheme.lightCardBackground,
-        leading: CupertinoNavigationBarBackButton(
-          color: AppTheme.primaryBlue,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        middle: const Text('Sign Up'),
-      ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 40),
-
-              // Title
-              Text(
-                'Create Account',
-                style: AppTheme.largeTitle.copyWith(
-                  color: isDark
-                      ? AppTheme.darkPrimaryText
-                      : AppTheme.lightPrimaryText,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                'Join SplitWithMe to start tracking\nexpenses with friends',
-                style: AppTheme.body.copyWith(
-                  color: isDark
-                      ? AppTheme.darkSecondaryText
-                      : AppTheme.lightSecondaryText,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 40),
-
-              // Name field
-              _buildInputField(
-                controller: _nameController,
-                placeholder: 'Full Name',
-                textInputAction: TextInputAction.next,
-              ),
-
-              const SizedBox(height: 16),
-
-              // Email field
-              _buildInputField(
-                controller: _emailController,
-                placeholder: 'Email',
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-              ),
-
-              const SizedBox(height: 16),
-
-              // Password field
-              _buildInputField(
-                controller: _passwordController,
-                placeholder: 'Password',
-                obscureText: _obscurePassword,
-                textInputAction: TextInputAction.next,
-                suffix: CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    setState(() {
-                      _obscurePassword = !_obscurePassword;
-                    });
-                  },
-                  child: Icon(
-                    _obscurePassword
-                        ? CupertinoIcons.eye
-                        : CupertinoIcons.eye_slash,
-                    color: isDark
-                        ? AppTheme.darkSecondaryText
-                        : AppTheme.lightSecondaryText,
-                    size: 20,
-                  ), minimumSize: Size(0, 0),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Confirm Password field
-              _buildInputField(
-                controller: _confirmPasswordController,
-                placeholder: 'Confirm Password',
-                obscureText: _obscureConfirmPassword,
-                textInputAction: TextInputAction.done,
-                suffix: CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    setState(() {
-                      _obscureConfirmPassword = !_obscureConfirmPassword;
-                    });
-                  },
-                  child: Icon(
-                    _obscureConfirmPassword
-                        ? CupertinoIcons.eye
-                        : CupertinoIcons.eye_slash,
-                    color: isDark
-                        ? AppTheme.darkSecondaryText
-                        : AppTheme.lightSecondaryText,
-                    size: 20,
-                  ), minimumSize: Size(0, 0),
-                ),
-                onSubmitted: (_) => _handleSignup(),
-              ),
-
-              const SizedBox(height: 30),
-
-              // Terms text
-              Text(
-                'By signing up, you agree to our Terms of Service and Privacy Policy',
-                style: AppTheme.footnote.copyWith(
-                  color: isDark
-                      ? AppTheme.darkSecondaryText
-                      : AppTheme.lightSecondaryText,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 30),
-
-              // Signup button
-              SizedBox(
-                height: 50,
-                child: CupertinoButton.filled(
-                  onPressed: _isLoading ? null : _handleSignup,
-                  child: _isLoading
-                      ? const CupertinoActivityIndicator(
-                          color: CupertinoColors.white,
-                        )
-                      : const Text('Create Account'),
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              // Login link
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+    return Consumer<AuthProvider>(
+      builder: (context, authProvider, child) {
+        return CupertinoPageScaffold(
+          backgroundColor: isDark
+              ? AppTheme.darkBackground
+              : AppTheme.lightBackground,
+          navigationBar: CupertinoNavigationBar(
+            backgroundColor: isDark
+                ? AppTheme.darkCardBackground
+                : AppTheme.lightCardBackground,
+            leading: CupertinoNavigationBarBackButton(
+              color: AppTheme.primaryBlue,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            middle: const Text('Sign Up'),
+          ),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SizedBox(height: 40),
+
+                  // Title
                   Text(
-                    'Already have an account? ',
-                    style: AppTheme.callout.copyWith(
+                    'Create Account',
+                    style: AppTheme.largeTitle.copyWith(
+                      color: isDark
+                          ? AppTheme.darkPrimaryText
+                          : AppTheme.lightPrimaryText,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    'Join SplitWithMe to start tracking\nexpenses with friends',
+                    style: AppTheme.body.copyWith(
                       color: isDark
                           ? AppTheme.darkSecondaryText
                           : AppTheme.lightSecondaryText,
                     ),
+                    textAlign: TextAlign.center,
                   ),
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(
-                      'Sign In',
-                      style: AppTheme.callout.copyWith(
-                        color: AppTheme.primaryBlue,
-                        fontWeight: FontWeight.w600,
+
+                  const SizedBox(height: 40),
+
+                  // Name field
+                  _buildInputField(
+                    controller: _nameController,
+                    placeholder: 'Full Name',
+                    textInputAction: TextInputAction.next,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Email field
+                  _buildInputField(
+                    controller: _emailController,
+                    placeholder: 'Email',
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Password field
+                  _buildInputField(
+                    controller: _passwordController,
+                    placeholder: 'Password',
+                    obscureText: _obscurePassword,
+                    textInputAction: TextInputAction.next,
+                    suffix: CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                      child: Icon(
+                        _obscurePassword
+                            ? CupertinoIcons.eye
+                            : CupertinoIcons.eye_slash,
+                        color: isDark
+                            ? AppTheme.darkSecondaryText
+                            : AppTheme.lightSecondaryText,
+                        size: 20,
                       ),
-                    ), minimumSize: Size(0, 0),
+                      minimumSize: Size(0, 0),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Confirm Password field
+                  _buildInputField(
+                    controller: _confirmPasswordController,
+                    placeholder: 'Confirm Password',
+                    obscureText: _obscureConfirmPassword,
+                    textInputAction: TextInputAction.done,
+                    suffix: CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () {
+                        setState(() {
+                          _obscureConfirmPassword = !_obscureConfirmPassword;
+                        });
+                      },
+                      child: Icon(
+                        _obscureConfirmPassword
+                            ? CupertinoIcons.eye
+                            : CupertinoIcons.eye_slash,
+                        color: isDark
+                            ? AppTheme.darkSecondaryText
+                            : AppTheme.lightSecondaryText,
+                        size: 20,
+                      ),
+                      minimumSize: Size(0, 0),
+                    ),
+                    onSubmitted: (_) => _handleSignup(),
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // Terms text
+                  Text(
+                    'By signing up, you agree to our Terms of Service and Privacy Policy',
+                    style: AppTheme.footnote.copyWith(
+                      color: isDark
+                          ? AppTheme.darkSecondaryText
+                          : AppTheme.lightSecondaryText,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // Signup button
+                  SizedBox(
+                    height: 50,
+                    child: CupertinoButton.filled(
+                      onPressed: authProvider.isLoading ? null : _handleSignup,
+                      child: authProvider.isLoading
+                          ? const CupertinoActivityIndicator(
+                              color: CupertinoColors.white,
+                            )
+                          : const Text('Create Account'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // Login link
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Already have an account? ',
+                        style: AppTheme.callout.copyWith(
+                          color: isDark
+                              ? AppTheme.darkSecondaryText
+                              : AppTheme.lightSecondaryText,
+                        ),
+                      ),
+                      CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(
+                          'Sign In',
+                          style: AppTheme.callout.copyWith(
+                            color: AppTheme.primaryBlue,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        minimumSize: Size(0, 0),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

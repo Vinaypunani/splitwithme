@@ -43,6 +43,12 @@ dependencies:
   
   # For persistent storage (theme preferences)
   shared_preferences: ^2.3.2
+  
+  # HTTP requests
+  http: ^1.2.2
+  
+  # Secure storage for tokens
+  flutter_secure_storage: ^9.2.2
 
 dev_dependencies:
   flutter_test:

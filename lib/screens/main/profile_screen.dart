@@ -1,10 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../providers/theme_provider.dart';
-import '../../providers/app_state_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/profile_menu_item.dart';
+import '../profile/edit_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -41,9 +41,9 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // Profile header
-                  Consumer<AppStateProvider>(
-                    builder: (context, appState, child) {
-                      final user = appState.currentUser;
+                  Consumer<AuthProvider>(
+                    builder: (context, authProvider, child) {
+                      final user = authProvider.user;
                       return Column(
                         children: [
                           // Avatar
@@ -65,7 +65,7 @@ class ProfileScreen extends StatelessWidget {
 
                           // Name
                           Text(
-                            user?.name ?? 'John Doe',
+                            user?.name ?? 'User',
                             style: AppTheme.title2.copyWith(
                               color: isDark
                                   ? AppTheme.darkPrimaryText
@@ -77,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
 
                           // Email
                           Text(
-                            user?.email ?? 'john@example.com',
+                            user?.email ?? 'user@example.com',
                             style: AppTheme.callout.copyWith(
                               color: isDark
                                   ? AppTheme.darkSecondaryText
@@ -105,7 +105,11 @@ class ProfileScreen extends StatelessWidget {
                           icon: CupertinoIcons.person_badge_plus,
                           title: 'Edit Profile',
                           onTap: () {
-                            _showComingSoonAlert(context, 'Edit Profile');
+                            Navigator.of(context).push(
+                              CupertinoPageRoute(
+                                builder: (context) => const EditProfileScreen(),
+                              ),
+                            );
                           },
                         ),
                         _buildDivider(isDark),
@@ -237,10 +241,15 @@ class ProfileScreen extends StatelessWidget {
           CupertinoDialogAction(
             isDestructiveAction: true,
             onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.setBool('is_logged_in', false);
               Navigator.of(context).pop();
-              // Navigate back to login - in a real app you'd handle this with proper state management
+
+              // Perform logout directly without extra loading dialog
+              // The AuthProvider already handles loading state
+              final authProvider = context.read<AuthProvider>();
+              await authProvider.logout();
+
+              // Navigation will be handled automatically by AppNavigator
+              // which listens to AuthProvider changes
             },
             child: const Text('Sign Out'),
           ),
